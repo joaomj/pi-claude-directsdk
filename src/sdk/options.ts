@@ -67,6 +67,11 @@ export function buildSdkOptions(input: SdkOptionsInput): Options {
     },
     env: input.env,
     abortController: input.abortController,
+    // Claude Code requests omitted thinking unless asked otherwise, so Pi
+    // would get signature-only blocks with no text. The thinking option would
+    // also carry a display mode, but it forces a thinking type, so pass the
+    // flag alone and keep Claude Code's per-model default.
+    extraArgs: { "thinking-display": "summarized" },
   };
   if (input.effort) {
     options.effort = input.effort;
