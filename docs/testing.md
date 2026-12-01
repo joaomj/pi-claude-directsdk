@@ -47,7 +47,7 @@ A pass shows that the SDK handshake completed, the MCP tool server connected, th
 
 ```sh
 pi -e ./extensions/claude-directsdk/index.ts -p --no-session \
-  --model claude-directsdk/claude-haiku-4-5-20251001 \
+  --model claude-directsdk/claude-haiku-5-5 \
   "Read package.json with the read tool, then run the bash tool once to print the result of \`date +%Y\`. Reply with one line: <version> <year>."
 ```
 
@@ -59,14 +59,14 @@ Use `pi install ./` instead of `-e` to keep the checkout loaded across invocatio
 
 ## Measured results
 
-Results for the Agent SDK transport:
+Results for the Agent SDK transport, measured on Claude Code 2.1.333 with Agent SDK 0.3.333:
 
 - SDK handshake with native tools off, settings off, and the host tool server configured: complete in 671 ms, no model call.
-- `npm run smoke`: tool call `mcp__pi__echo` published to Pi, answered, and continued on the same session. Final answer repeated the tool result. Usage `input 8, output 43, cacheRead 4260`, elapsed 2.85 s.
-- Full Pi run with one tool: answered `0.3.1` from `package.json` in 8 s.
-- Full Pi run with two tools in one turn: answered `0.3.1 2026` in 6 s.
+- `npm run smoke`: tool call `mcp__pi__echo` published to Pi, answered, and continued on the same session. Final answer repeated the tool result. Usage `input 8, output 54, cacheRead 4637`, elapsed 3.26 s.
+- Full Pi run with one tool: answered `1.0.2` from `package.json` in 6 s.
+- Full Pi run with two tools in one turn: answered `1.0.2 2026` in 5 s.
 - `npm test`: 32 of 32 pass.
-- `npm run measure cancellation`: a cancelled turn returns `aborted`; closing with a parked tool call reaps the CLI in 6.9 s; a `SIGSTOP`ped CLI trips the frame deadline with a `timeout` error; no `claude` process survives.
+- `npm run measure cancellation`: a cancelled turn returns `aborted`; closing with a parked tool call reaps the CLI in 6.5 s; a `SIGSTOP`ped CLI trips the frame deadline with a `timeout` error; no `claude` process survives.
 - `npm run measure session` and `npm run measure cache`: 98.8 to 98.9 percent cache-read share on continued turns, no cache activity below roughly 4,000 prompt tokens, and 94.9 percent reuse of the instruction prefix after a rebuild.
 - `npm run measure restart`: a new process read back the instruction prefix written by the previous one 309 ms earlier, and rewrote the flattened conversation.
 - `npm run measure compaction`: the prompt fell from 13,192 to 3,709 tokens and the first turn after compaction had no cache activity at all.

@@ -113,7 +113,7 @@ Completed and failed turns carry a `pi-claude-directsdk/rate-limit` diagnostic w
 
 ## Version mismatch
 
-There is no qualified version range. Each session start is the test: the SDK handshake must complete, and a failure reports the CLI path, its message, and the stderr tail. Claude Code 2.1.281 with Agent SDK 0.3.316 is the version under test. See [testing.md](testing.md) for the checks to run before you rely on a newer CLI.
+There is no qualified version range. Each session start is the test: the SDK handshake must complete, and a failure reports the CLI path, its message, and the stderr tail. Claude Code 2.1.333 with Agent SDK 0.3.333 is the version under test. See [testing.md](testing.md) for the checks to run before you rely on a newer CLI.
 
 The SDK itself is pinned to an exact version in `package.json`, because its message shapes and options are what this transport reads.
 
