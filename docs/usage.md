@@ -19,7 +19,7 @@ To keep the checkout loaded across invocations, run `pi install ./` and remove i
 
 Startup performs no CLI probes or web requests. Pi restores only a previously verified catalog snapshot, labeled as such. A fresh offline install has no DirectSDK models. Interactive Pi refreshes catalogs in the background after the editor is ready.
 
-Refresh uses Claude Code's account picker and Anthropic's public model, pricing, and effort documentation. Models absent from the account picker are labeled `not in CLI picker`; their account entitlement is unverified. Missing required metadata excludes the affected model with a warning. A failed refresh reports the error and removes the snapshot. There is no pinned fallback.
+The catalog lists three models, `opus`, `sonnet`, and `haiku`. Each one is the latest model of its family: Claude Code's account picker resolves the alias, and Anthropic's public model, pricing, and effort documentation supply its metadata. A new model version keeps the same Pi model ID, so `settings.json` and `models.json` entries that name `claude-directsdk/opus` need no change. Older and versioned models are not listed. Missing required metadata excludes the affected family with a warning. A failed refresh reports the error and removes the snapshot. There is no pinned fallback.
 
 The Agent SDK and the MCP server load on the first Claude request. See [docs/startup.md](startup.md) for behavior and limits.
 

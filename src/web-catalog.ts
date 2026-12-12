@@ -9,6 +9,12 @@ const PRICING = `${ROOT}/about-claude/pricing.md`;
 const EFFORT = `${ROOT}/build-with-claude/effort.md`;
 const MID_CONVERSATION = `${ROOT}/build-with-claude/mid-conversation-system-messages.md`;
 const LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
+/**
+ * Picker aliases Pi exposes. Claude Code moves each alias to the family's
+ * latest model, so a new version never changes the ID that settings and
+ * overrides name.
+ */
+export const FAMILIES = ["opus", "sonnet", "haiku"] as const;
 
 type ChatModel = Model<Api>;
 export interface CatalogResult { models: ChatModel[]; warnings: string[] }
@@ -178,9 +184,6 @@ export async function loadWebCatalog(picker: DiscoveredModel[], signal: AbortSig
     warnings.push(`mid-conversation tool changes: ${error instanceof Error ? error.message : error}`);
   }
   const promptCache = cacheLifetimes(prices);
-  const overviewTables = tables(overview);
-  const current = overviewTables.find(table => table[0]?.[0] === "Feature")?.find(row => row[0] === "Claude API ID")?.slice(1);
-  if (!current?.length) throw new Error(`Missing current model IDs in ${OVERVIEW}`);
   const pricing = tables(prices).find(table => table[0]?.join("|") ===
     "Model|Base input tokens|5m cache writes|1h cache writes|Cache hits and refreshes|Output tokens");
   if (!pricing) throw new Error(`Missing model pricing table in ${PRICING}`);
@@ -190,48 +193,41 @@ export async function loadWebCatalog(picker: DiscoveredModel[], signal: AbortSig
   for (const match of overview.matchAll(/\[(Claude [^\]]+)\]\((https:\/\/platform\.claude\.com\/docs\/en\/models\/([a-z0-9-]+)\/overview)\)/g)) {
     links.set(match[3]!, { name: match[1]!, url: `${match[2]}.md` });
   }
-  const ids = [...new Set([...current, ...picker.map(row => row.id)])];
   const models: ChatModel[] = [];
-  // Bound concurrent document requests independently of future catalog size.
-  for (let start = 0; start < ids.length; start += 4) {
-    await Promise.all(ids.slice(start, start + 4).map(async id => {
-      signal.throwIfAborted();
-      try {
-        const link = links.get(id.replace(/^claude-/, "").replace(/-\d{8}$/, ""));
-        if (!link) throw new Error("missing official model page");
-        const page = tables(await document(link.url, signal));
-        if (!page.some(table => table.some(row => row[0] === "Claude API" && row[1] === id))) {
-          throw new Error("official model page does not confirm this model ID");
-        }
-        const features = page.find(table => table.some(row => row[0] === "Input → output"));
-        const value = (key: string): string | undefined => features?.find(row => row[0] === key)?.[1];
-        const thinking = value("Thinking");
-        if (!thinking || !/^(Adaptive(?: \(always on\))?|Extended|Not supported)$/i.test(thinking)) throw new Error("missing thinking capability");
-        const inputs = value("Input → output");
-        if (inputs !== "Text and images → text" && inputs !== "Text → text") throw new Error("missing input modalities");
-        const live = picker.find(row => row.id === id);
-        const model: ChatModel = {
-          id, name: `${link.name} (subscription${live ? "" : "; not in CLI picker"})`,
-          api: PROVIDER_ID, provider: PROVIDER_ID, baseUrl: "process://claude-directsdk",
-          reasoning: thinking !== "Not supported",
-          thinkingLevelMap: thinkingMap(link.name, thinking, value("Default effort"), live, effort),
-          input: inputs === "Text → text" ? ["text"] : ["text", "image"],
-          contextWindow: tokenLimit(value("Context window"), "context window"),
-          maxTokens: tokenLimit(value("Max output"), "output limit"),
-          cost: pricingFor(link.name, pricing),
-          promptCache,
-          ...(toolChanges.has(link.name) ? { compat: { supportsMidConvoToolChanges: true } } : {}),
-        };
-        models.push(model);
-        for (const alias of picker.filter(row => row.id === id && row.alias !== id)) {
-          models.push({ ...model, id: alias.alias, name: `${link.name} (${alias.alias} alias)${/usage credit/i.test(alias.description) ? " · usage credits" : ""}` });
-        }
-      } catch (error) {
-        signal.throwIfAborted();
-        warnings.push(`${id}: ${error instanceof Error ? error.message : error}`);
+  await Promise.all(FAMILIES.map(async family => {
+    signal.throwIfAborted();
+    const live = picker.find(row => row.alias === family);
+    const id = live?.id ?? family;
+    try {
+      if (!live) throw new Error("missing from the Claude Code picker; update Claude Code");
+      const link = links.get(id.replace(/^claude-/, "").replace(/-\d{8}$/, ""));
+      if (!link) throw new Error("missing official model page");
+      const page = tables(await document(link.url, signal));
+      if (!page.some(table => table.some(row => row[0] === "Claude API" && row[1] === id))) {
+        throw new Error("official model page does not confirm this model ID");
       }
-    }));
-  }
-  const unique = new Map(models.map(model => [model.id, model]));
-  return { models: [...unique.values()].sort((a, b) => a.id.localeCompare(b.id)), warnings: warnings.sort() };
+      const features = page.find(table => table.some(row => row[0] === "Input → output"));
+      const value = (key: string): string | undefined => features?.find(row => row[0] === key)?.[1];
+      const thinking = value("Thinking");
+      if (!thinking || !/^(Adaptive(?: \(always on\))?|Extended|Not supported)$/i.test(thinking)) throw new Error("missing thinking capability");
+      const inputs = value("Input → output");
+      if (inputs !== "Text and images → text" && inputs !== "Text → text") throw new Error("missing input modalities");
+      models.push({
+        id: family, name: `${link.name} (subscription)${/usage credit/i.test(live.description) ? " · usage credits" : ""}`,
+        api: PROVIDER_ID, provider: PROVIDER_ID, baseUrl: "process://claude-directsdk",
+        reasoning: thinking !== "Not supported",
+        thinkingLevelMap: thinkingMap(link.name, thinking, value("Default effort"), live, effort),
+        input: inputs === "Text → text" ? ["text"] : ["text", "image"],
+        contextWindow: tokenLimit(value("Context window"), "context window"),
+        maxTokens: tokenLimit(value("Max output"), "output limit"),
+        cost: pricingFor(link.name, pricing),
+        promptCache,
+        ...(toolChanges.has(link.name) ? { compat: { supportsMidConvoToolChanges: true } } : {}),
+      });
+    } catch (error) {
+      signal.throwIfAborted();
+      warnings.push(`${family} (${id}): ${error instanceof Error ? error.message : error}`);
+    }
+  }));
+  return { models: models.sort((a, b) => a.id.localeCompare(b.id)), warnings: warnings.sort() };
 }

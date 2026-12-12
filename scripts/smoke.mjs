@@ -14,7 +14,7 @@ import { normalizeContext } from "@earendil-works/pi-ai/compat";
 import { PROVIDER_ID } from "../src/models.ts";
 import { closeAllSessions, streamClaudeDirectSdk } from "../src/sdk/stream.ts";
 
-const MODEL_ID = process.argv[2] ?? "claude-haiku-4-5-20251001";
+const MODEL_ID = process.argv[2] ?? "haiku";
 
 const model = {
   id: MODEL_ID,

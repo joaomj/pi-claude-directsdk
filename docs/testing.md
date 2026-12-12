@@ -47,7 +47,7 @@ A pass shows that the SDK handshake completed, the MCP tool server connected, th
 
 ```sh
 pi -e ./extensions/claude-directsdk/index.ts -p --no-session \
-  --model claude-directsdk/claude-haiku-5-5 \
+  --model claude-directsdk/haiku \
   "Read package.json with the read tool, then run the bash tool once to print the result of \`date +%Y\`. Reply with one line: <version> <year>."
 ```
 
@@ -76,7 +76,7 @@ Not verified: cache lifetime beyond the 28-minute gap observed, conversations lo
 
 ## Options and safety
 
-- `npm run smoke [-- <model>]` defaults to `claude-haiku-4-5-20251001`.
+- `npm run smoke [-- <model>]` defaults to `haiku`.
 - Set `CLAUDE_DIRECTSDK_COMMAND` to test another Claude Code build.
 - Neither command replaces your settings. `pi -e` loads the checkout for one invocation; `pi install ./` adds it as a source you can remove.
 - `npm run smoke` prints token counters, not conversation content. Inspect output before sharing it.

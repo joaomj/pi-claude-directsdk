@@ -44,6 +44,8 @@ export class ClaudeSession {
   readonly specs: PiToolSpec[];
   sessionId: string | undefined;
   cliVersion: string | undefined;
+  /** Model Claude Code resolved the requested alias to. */
+  resolvedModel: string | undefined;
   mcpServers: McpServerStatus[] = [];
 
   private readonly frames = new Channel<SDKMessage>();
@@ -216,6 +218,9 @@ export class ClaudeSession {
     }
     if (typeof message.claude_code_version === "string") {
       this.cliVersion = message.claude_code_version;
+    }
+    if (typeof message.model === "string") {
+      this.resolvedModel = message.model;
     }
     if (Array.isArray(message.mcp_servers)) {
       this.mcpServers = message.mcp_servers.map((server) => ({
