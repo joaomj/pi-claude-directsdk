@@ -748,7 +748,7 @@ async function executeCall(
     type: kind,
     timestamp: Date.now(),
     details: {
-      nativeModel: model.id,
+      nativeModel: managed?.session.resolvedModel ?? model.id,
       cliVersion: managed?.session.cliVersion ?? "",
       claudeSessionId: managed?.session.sessionId ?? "",
       mcpServers: (managed?.session.mcpServers ?? []).map((server) => `${server.name}:${server.status}`),
@@ -766,7 +766,7 @@ async function executeCall(
     logTransportEvent({
       kind: aborted ? "aborted" : (error instanceof DirectSdkError ? error.kind : "error"),
       message: output.errorMessage,
-      model: model.id,
+      model: managed?.session.resolvedModel ?? model.id,
       cliVersion: managed?.session.cliVersion,
       claudeSessionId: managed?.session.sessionId,
       mcpServers: managed?.session.mcpServers.map((server) => `${server.name}:${server.status}`),
@@ -994,7 +994,7 @@ async function executeCall(
       logTransportEvent({
         kind: "unoffered_tool",
         message: `Claude called a tool Pi did not offer: ${names}`,
-        model: model.id,
+        model: session.resolvedModel ?? model.id,
         cliVersion: session.cliVersion,
         claudeSessionId: session.sessionId,
         requestId,

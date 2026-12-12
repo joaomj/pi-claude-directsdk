@@ -25,7 +25,7 @@ import { normalizeContext } from "@earendil-works/pi-ai/compat";
 import { closeAllSessions, streamClaudeDirectSdk } from "../src/sdk/stream.ts";
 import { readWindows } from "./quota.mjs";
 
-const MODEL = process.env.MEASURE_MODEL ?? "claude-haiku-4-5-20251001";
+const MODEL = process.env.MEASURE_MODEL ?? "haiku";
 const CLI = process.env.CLAUDE_DIRECTSDK_COMMAND ?? "claude";
 const TIMEOUT_MS = Number(process.env.MEASURE_TIMEOUT_MS ?? 120_000);
 
