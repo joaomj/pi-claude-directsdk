@@ -18,7 +18,9 @@ The suite uses `node:test` and needs no credentials. A scripted runtime stands i
 - A message sent while a tool runs, delivered with the tool result in the same session, and a thinking-level change applied to the live session instead of a rebuild.
 - An offered tool denied by Claude Code, a Pi tool server that failed to connect, a tool Pi never offered (Claude Code answers it, the turn continues, and four in one turn fail it), an overage charge refused and allowed, a reply that merely mentions billing, and a silent CLI.
 - The failure log: one JSON line per failed turn with kind, model, session, and message; the upstream request id on an API rejection; the default path, the override, and the disable value; and rotation at the cap. The suite points `CLAUDE_DIRECTSDK_LOG` at a temporary file, so it never writes the log of the machine it runs on.
-- A signature-only thinking block dropped from the published message.
+- Thinking summaries requested with `--thinking-display summarized` while the thinking type stays unset, and a signature-only thinking block dropped from the published message.
+- A cancelled call whose session a newer call already replaced: the newer call's session stays open.
+- The catalog: no model declares a prompt cache lifetime, and a restored snapshot from an earlier release drops it; a failed live refresh keeps the saved catalog, never deletes it, and logs the failed stage.
 - The client label: the default replaces an inherited label, the override sets it, an empty override leaves it to the CLI, and an unusable value names the variable and the fix.
 - The prompt: a DirectSDK turn sends a docs pointer instead of Pi's `<docs>` section, another provider keeps Pi's section, and a custom or forced prompt is left alone.
 

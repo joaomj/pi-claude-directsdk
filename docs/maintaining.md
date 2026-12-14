@@ -2,7 +2,7 @@
 
 ## Triage issues
 
-Ask for the error text and, when the report is about a failed turn, the matching line from the failure log described in [troubleshooting.md](troubleshooting.md#finding-what-failed). It carries the CLI version, the Claude session id, the CLI's stderr tail, and the upstream request id, which is what an Anthropic support request needs.
+Ask for the error text and, when the report is about a failed turn, the matching line from the failure log described in [troubleshooting.md](troubleshooting.md#finding-what-failed). It carries the CLI version, the Claude session id, the CLI's stderr tail, and the upstream request id, which is what an Anthropic support request needs. When the report is about missing models, ask for the `catalog_refresh` line instead: it names the failed stage and the root cause.
 
 Use these issue searches:
 

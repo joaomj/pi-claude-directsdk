@@ -89,7 +89,7 @@ The child runs Claude Code's `claude_code` preset with Pi's instructions appende
 
 ### Isolation
 
-Every session starts with `tools: []`, so Claude Code has no native tool; `settingSources: []` and `strictMcpConfig: true`, so no user, project, or local settings and no `CLAUDE.md` discovery reach it; `skills: []`, `permissionMode: "dontAsk"`, `persistSession: false`; and `autoMemoryEnabled` and `autoDreamEnabled` off.
+Every session starts with `tools: []`, so Claude Code has no native tool; `settingSources: []` and `strictMcpConfig: true`, so no user, project, or local settings and no `CLAUDE.md` discovery reach it; `skills: []`, `permissionMode: "dontAsk"`, `persistSession: false`; `autoMemoryEnabled` and `autoDreamEnabled` off; and `--thinking-display summarized`, so Claude Code requests thinking summaries without fixing the thinking type, which stays Claude Code's per-model default.
 
 `allowedTools` lists exactly the offered host tools. Under `dontAsk` Claude Code denies an MCP tool that is not listed, so listing them is what lets a call reach Pi's handler, where Pi decides.
 
@@ -121,7 +121,7 @@ Results are delivered by tool-use id. A result for a call Claude Code announced 
 
 Claude Code's streamed content blocks are authoritative, because the complete `assistant` message can arrive with or after `message_stop`.
 
-- Text and thinking blocks stream as Pi `text_*` and `thinking_*` events. A thinking block with no readable text and no redaction is dropped from the published message, which is what Claude Code sends for encrypted reasoning.
+- Text and thinking blocks stream as Pi `text_*` and `thinking_*` events. Thinking arrives as summaries. A thinking block with no readable text and no redaction is dropped from the published message, which is what Claude Code sends when thinking is omitted.
 - The stop reason comes from the `message_delta` event, falling back to the `assistant` message when the delta omits it.
 - Tool calls are published from the streamed blocks, with the complete message as the fallback for input that did not stream.
 - Usage comes from the assistant message and the delta, never from a sum of steps, so a tool round trip does not double count.

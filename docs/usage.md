@@ -53,6 +53,8 @@ Token counters come from Claude Code and are per turn. A tool round trip does no
 
 Caching depends on prompt size. Measured: no cache reads or writes at about 3,500 prompt tokens, and 98.8 to 98.9 percent cache-read share on continued turns at about 12,400. A rebuilt session still reuses the unchanged instruction prefix.
 
+Pi does not warm the prompt cache for DirectSDK models, and `/session` shows cache warming as `Inactive (cache lifetime unavailable)`. Claude Code chooses the cache lifetime, and a warm request would add a turn to its conversation, so the next request would miss the cache.
+
 See [docs/troubleshooting.md](troubleshooting.md) for login and environment errors.
 
 ## Prompt acceptance and plan billing
