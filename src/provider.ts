@@ -30,9 +30,11 @@ export function createDirectSdkProvider(report: (message: string) => void): Prov
         if (!models.length && context.stored?.checkedAt) {
           await context.publish({ update: () => {
             // pi-ai 1.x stores models of every type; this provider only lists chat models.
+            // Snapshots from earlier releases carry a prompt cache lifetime, which
+            // would let Pi warm a cache this transport cannot refresh.
             models = context.stored!.models
               .filter((model): model is Model<Api> => !("type" in model) || model.type === "chat")
-              .map(model => ({ ...model, name: `${model.name} (last verified snapshot)` }));
+              .map(({ promptCache: _, ...model }) => ({ ...model, name: `${model.name} (last verified snapshot)` }));
             refreshedAt = context.stored!.checkedAt!;
           } });
         }
