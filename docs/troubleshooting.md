@@ -39,7 +39,7 @@ jq -r 'select(.type=="message" and .message.role=="assistant")
      (.message.errorMessage // "")] | @tsv' ~/.pi/agent/sessions/<project>/<session>.jsonl
 ```
 
-**The transport log** holds what the transcript does not: the CLI's stderr tail and the upstream request id. It is one JSON line per failure in `~/.pi/agent/logs/claude-directsdk.jsonl`, written only when a turn fails or is cancelled. Read the last entries with `tail -n 5 ~/.pi/agent/logs/claude-directsdk.jsonl | jq .`, or the previous generation in `claude-directsdk.jsonl.1`.
+**The transport log** holds what the transcript does not: the CLI's stderr tail and the upstream request id. It is one JSON line per failure in `~/.pi/agent/logs/claude-directsdk.jsonl`, written only when a turn fails or is cancelled, or when a catalog refresh fails or excludes a model. A `catalog_refresh` entry names the failed `stage` and the `cause` chain down to the root error, such as `fetch failed <- getaddrinfo ENOTFOUND platform.claude.com`; a `catalog_excluded` entry lists the models left out for incomplete metadata. Read the last entries with `tail -n 5 ~/.pi/agent/logs/claude-directsdk.jsonl | jq .`, or the previous generation in `claude-directsdk.jsonl.1`.
 
 | Setting | Effect |
 |---|---|
