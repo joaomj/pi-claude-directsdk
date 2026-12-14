@@ -180,6 +180,21 @@ test("streams one answer with usage, and isolates Claude Code from its own tools
   assert.match(query.users[0] ?? "", /hello/);
 });
 
+test("asks Claude Code for thinking summaries", async () => {
+  const { fake, deps } = harness();
+  const events = collect(call(deps, [userText("hello")]));
+  const query = await fake.nextQuery();
+  await query.waitForUsers(1);
+  query.emit(...textStep("hi"));
+  await events;
+
+  // Without the flag Claude Code requests omitted thinking, and Pi gets
+  // signature-only blocks with no text to show.
+  assert.equal(query.options.extraArgs?.["thinking-display"], "summarized");
+  // The thinking type stays Claude Code's per-model default.
+  assert.equal(query.options.thinking, undefined);
+});
+
 test("drops the signature-only reasoning block Claude Code sends for encrypted thinking", async () => {
   const { fake, deps } = harness();
   const collecting = collect(call(deps, [userText("think, then answer")]));
