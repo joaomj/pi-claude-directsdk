@@ -23,7 +23,10 @@ const MAX_BYTES = 1024 * 1024;
 const MAX_FIELD = 2000;
 
 export interface TransportEvent {
-  /** `error`, `aborted`, `unoffered_tool`, or a `DirectSdkError` kind. */
+  /**
+   * `error`, `aborted`, `unoffered_tool`, a `DirectSdkError` kind, or
+   * `catalog_refresh` and `catalog_excluded` for the model catalog.
+   */
   kind: string;
   message: string;
   model?: string | undefined;
@@ -34,6 +37,10 @@ export interface TransportEvent {
   stderrTail?: string | undefined;
   piSessionId?: string | undefined;
   resultSubtype?: string | undefined;
+  /** The catalog refresh step that failed. */
+  stage?: string | undefined;
+  /** Messages of the error's causes, outermost first. */
+  cause?: string | undefined;
 }
 
 /** Log path for one process, or null when the log is disabled. */
@@ -68,6 +75,8 @@ export function logTransportEvent(event: TransportEvent, env: NodeJS.ProcessEnv 
     resultSubtype: event.resultSubtype,
     piSessionId: event.piSessionId,
     stderrTail: trim(event.stderrTail),
+    stage: event.stage,
+    cause: trim(event.cause),
   })}\n`;
   try {
     mkdirSync(dirname(path), { recursive: true });

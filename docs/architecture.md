@@ -135,7 +135,7 @@ Every failed or cancelled turn is already visible in Pi's session as an assistan
 
 ### Catalog and startup
 
-DirectSDK registers with an empty catalog and no process, socket, timer, or web request at load. Cache-only refresh restores a previously verified snapshot from Pi's model store; live refresh runs after the editor is ready and loads discovery modules asynchronously. A refresh failure reports the error and deletes the snapshot instead of returning pinned models. See [startup.md](startup.md).
+DirectSDK registers with an empty catalog and no process, socket, timer, or web request at load. Cache-only refresh restores a previously verified snapshot from Pi's model store; live refresh runs after the editor is ready and loads discovery modules asynchronously. A refresh failure reports and logs the error and keeps the last verified snapshot; there are no pinned models. See [startup.md](startup.md).
 
 Discovery runs the Claude Code `initialize` handshake through a supervised child behind a loopback guard that denies HTTP and flags attempted Messages requests, so discovery cannot consume subscription allowance. Public Anthropic documents supply model ids, prices, effort levels, and cache lifetimes; the account picker resolves the `opus`, `sonnet`, and `haiku` aliases, which are the only model IDs Pi sees. Missing metadata excludes the affected family with a warning. The failure log and session diagnostic record the model Claude Code resolved, not the alias. Verified context windows control native `[1m]` selection, and Claude Code owns thinking mode. No imported table sets a capability, and nothing is replaced with a guessed limit or a zero price.
 

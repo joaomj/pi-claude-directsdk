@@ -5,6 +5,7 @@ import type {
 import type { Provider } from "@earendil-works/pi-ai";
 import { PROVIDER_ID } from "./models.js";
 import { lazyStream } from "./lazy-stream.js";
+import { logTransportEvent } from "./sdk/log.js";
 
 export { PROVIDER_ID };
 
@@ -40,26 +41,42 @@ export function createDirectSdkProvider(report: (message: string) => void): Prov
       if (!context.force && Date.now() - refreshedAt < 15 * 60_000) return;
       const deadline = AbortSignal.timeout(12_000);
       const signal = AbortSignal.any([context.signal, deadline]);
+      let stage = "Claude Code model discovery";
       try {
         const [{ discoverModels }, { loadWebCatalog }] = await Promise.all([
           import("./discovery.js"), import("./web-catalog.js"),
         ]);
         const picker = await discoverModels(signal);
+        stage = "Anthropic model documentation";
         const result = await loadWebCatalog(picker, signal);
         signal.throwIfAborted();
+        const excluded = result.warnings.join("\n");
+        // Checked before publishing, so an empty result never replaces a saved catalog.
+        stage = "catalog verification";
+        if (!result.models.length) throw new Error(`No Claude models have complete, verified metadata:\n${excluded}`);
+        stage = "saving the catalog";
         const accepted = await context.publish({ persist: { models: result.models, checkedAt: Date.now() }, update: () => {
           models = result.models;
           refreshedAt = Date.now();
         } });
         if (!accepted) return;
-        if (result.warnings.length) {
-          report(`Claude DirectSDK excluded models with incomplete metadata:\n${result.warnings.join("\n")}`);
+        if (excluded) {
+          const message = `Claude DirectSDK excluded models with incomplete metadata:\n${excluded}`;
+          logTransportEvent({ kind: "catalog_excluded", message });
+          report(message);
         }
-        if (!result.models.length) throw new Error("No Claude models have complete, verified metadata");
       } catch (error) {
         if (context.signal.aborted) throw error;
-        await context.publish({ persist: null, update: () => { models = []; refreshedAt = 0; } });
-        const message = `Claude DirectSDK catalog refresh failed: ${error instanceof Error ? error.message : error}. No pinned fallback is used.`;
+        // Most failures are transient (network, documentation wording, the
+        // deadline). The saved catalog and the listed models stay, so the next
+        // start can still select a model; the next refresh retries.
+        refreshedAt = 0;
+        const reason = deadline.aborted ? "the 12-second deadline passed" : errorMessage(error);
+        const kept = models.length
+          ? `Keeping the last verified catalog (${models.map(model => model.id).join(", ")}).`
+          : "No verified catalog is saved, and no pinned fallback is used.";
+        const message = `Claude DirectSDK catalog refresh failed during ${stage}: ${reason}. ${kept}`;
+        logTransportEvent({ kind: "catalog_refresh", message, stage, cause: causeChain(error) });
         report(message);
         throw new Error(message, { cause: error });
       }
@@ -67,6 +84,20 @@ export function createDirectSdkProvider(report: (message: string) => void): Prov
     stream: (model, context, options) => streamSimple(model, context, options as SimpleStreamOptions),
     streamSimple,
   };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The causes under an error, outermost first, so the log keeps the root cause. */
+function causeChain(error: unknown): string | undefined {
+  const causes: string[] = [];
+  for (let value = error; value !== undefined; value = value instanceof Error ? value.cause : undefined) {
+    if (value !== error) causes.push(errorMessage(value));
+    if (value instanceof AggregateError) causes.push(...value.errors.map(errorMessage));
+  }
+  return causes.length ? causes.join(" <- ") : undefined;
 }
 
 export function streamSimple(

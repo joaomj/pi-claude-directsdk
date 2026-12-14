@@ -10,7 +10,7 @@ DirectSDK registers synchronously with an empty catalog. The extension factory s
 - Live refresh loads discovery modules asynchronously. It uses a supervised child for the Claude Code picker and asynchronous requests for public Anthropic documentation.
 - Refresh has a 12-second deadline and honors Pi’s abort signal. Documents have a 2 MiB limit. At most four model pages load concurrently.
 - Successful refresh persists verified metadata. Repeated refreshes reuse it for 15 minutes unless forced.
-- Missing metadata excludes the affected model with a warning. A refresh failure reports the error and deletes the snapshot. There is no pinned fallback.
+- Missing metadata excludes the affected model with a warning. A refresh failure reports the error, logs it with the failed stage and its causes, and keeps the last verified snapshot. The next refresh retries. Without a snapshot there is no pinned fallback.
 
 On a fresh installation, start interactive Pi, open `/model`, and wait for DirectSDK catalog refresh. Only then select a DirectSDK model from the command line. `pi update --models` refreshes catalogs without loading extensions, so it does not initialize DirectSDK. A saved snapshot supports later offline and non-interactive invocations.
 
