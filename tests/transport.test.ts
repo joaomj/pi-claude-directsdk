@@ -383,6 +383,37 @@ test("a turn cancelled while the model writes keeps the session for the next mes
   assert.equal(query.closed, false);
 });
 
+test("a cancelled call that loses its session does not close the session of the next call", async () => {
+  const { fake, deps } = harness();
+  const first = collect(call(deps, [userText("hello")]));
+  const query = await fake.nextQuery();
+  await query.waitForUsers(1);
+  query.emit(...textStep("hi there"));
+  const step = final(await first);
+
+  // Pi's cache warming replays the previous request, which rebuilds the session.
+  const warmController = new AbortController();
+  const warm = collect(call(deps, [userText("hello")], { signal: warmController.signal }));
+  const warmQuery = await fake.nextQuery(2);
+  await warmQuery.waitForUsers(1);
+  // Claude Code acknowledges an interrupt asynchronously.
+  warmQuery.interrupt = async (): Promise<void> => {
+    warmQuery.interrupted = true;
+  };
+
+  // The next real request aborts the warm call and arrives before it unwinds.
+  warmController.abort();
+  const next = collect(call(deps, [userText("hello"), step, userText("and now?", 4)]));
+  assert.equal(final(await warm).stopReason, "aborted");
+  const rebuilt = await fake.nextQuery(3);
+  await rebuilt.waitForUsers(1);
+  rebuilt.emit(...textStep("answer"));
+
+  const done = final(await next);
+  assert.equal(done.stopReason, "stop", done.errorMessage ?? "");
+  assert.equal(rebuilt.closed, false);
+});
+
 test("a message sent while a tool runs travels with the tool result, in the same session", async () => {
   const { fake, deps } = harness();
   const tools = [readTool()];

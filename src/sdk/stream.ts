@@ -1059,8 +1059,10 @@ async function executeCall(
       keepAfterAbort(deps, key, managed, context, resultSeenOnAbort);
     } else if (!keepSession) {
       // The session state is unknown after a failure; Pi's history is rebuilt
-      // from a checkpoint on the next call instead of being trusted.
-      deps.sessions.drop(key);
+      // from a checkpoint on the next call instead of being trusted. A newer
+      // call may already have replaced this call's session; that one stays.
+      if (!managed || deps.sessions.get(key) === managed) deps.sessions.drop(key);
+      else managed.session.close();
     }
   }
 }

@@ -108,17 +108,6 @@ function pricingFor(name: string, pricing: string[][]): ChatModel["cost"] {
   return { ...base, ...(tiers.length ? { tiers } : {}) };
 }
 
-function cacheLifetimes(prices: string): NonNullable<ChatModel["promptCache"]> {
-  const table = tables(prices).find(rows => rows[0]?.[0] === "Cache operation");
-  const seconds = (operation: string): number => {
-    const duration = table?.find(row => row[0] === operation)?.[2];
-    const match = /^Cache valid for (\d+) (minutes?|hours?)$/.exec(duration ?? "");
-    if (!match) throw new Error("missing prompt cache lifetime");
-    return Number(match[1]) * (match[2]?.startsWith("hour") ? 3600 : 60);
-  };
-  return { short: seconds("5-minute cache write"), long: seconds("1-hour cache write") };
-}
-
 function thinkingMap(name: string, thinking: string, defaultEffort: string | undefined,
   live: DiscoveredModel | undefined, effort: string[][]): NonNullable<ChatModel["thinkingLevelMap"]> {
   let supported: string[];
@@ -183,7 +172,6 @@ export async function loadWebCatalog(picker: DiscoveredModel[], signal: AbortSig
   } catch (error) {
     warnings.push(`mid-conversation tool changes: ${error instanceof Error ? error.message : error}`);
   }
-  const promptCache = cacheLifetimes(prices);
   const pricing = tables(prices).find(table => table[0]?.join("|") ===
     "Model|Base input tokens|5m cache writes|1h cache writes|Cache hits and refreshes|Output tokens");
   if (!pricing) throw new Error(`Missing model pricing table in ${PRICING}`);
@@ -221,7 +209,8 @@ export async function loadWebCatalog(picker: DiscoveredModel[], signal: AbortSig
         contextWindow: tokenLimit(value("Context window"), "context window"),
         maxTokens: tokenLimit(value("Max output"), "output limit"),
         cost: pricingFor(link.name, pricing),
-        promptCache,
+        // No promptCache: Claude Code chooses the cache lifetime, and Pi's cache
+        // warming replays a request, which adds a turn to Claude Code's conversation.
         ...(toolChanges.has(link.name) ? { compat: { supportsMidConvoToolChanges: true } } : {}),
       });
     } catch (error) {

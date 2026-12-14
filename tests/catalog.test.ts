@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { DiscoveredModel } from "../src/discovery.ts";
+import { createDirectSdkProvider } from "../src/provider.ts";
 import { loadWebCatalog } from "../src/web-catalog.ts";
 
 const DOCS = "https://platform.claude.com/docs/en";
@@ -62,6 +63,8 @@ test("a new model version keeps the family ID that settings name, with the new v
     assert.equal(opus.name, "Claude Opus 5.6 (subscription)");
     assert.equal(opus.contextWindow, 2_000_000);
     assert.equal(opus.cost.input, 3);
+    // Pi warms the prompt cache only for a model that declares its lifetime.
+    assert.equal(opus.promptCache, undefined);
   } finally {
     restore();
   }
@@ -80,4 +83,20 @@ test("a family missing from the picker is reported, and the other families stay 
   } finally {
     restore();
   }
+});
+
+test("a restored snapshot from an earlier release no longer lets Pi warm the prompt cache", async () => {
+  const provider = createDirectSdkProvider(() => {});
+  const stored = {
+    checkedAt: 1,
+    models: [{ id: "opus", name: "Claude Opus 5.6", api: "claude-directsdk", provider: "claude-directsdk", promptCache: { short: 300, long: 3600 } }],
+  };
+  // The test context only carries what refreshModels reads on the cache-only path.
+  await provider.refreshModels!({
+    allowNetwork: false, signal: new AbortController().signal, stored,
+    publish: async ({ update }: { update?: () => void }) => { update?.(); return true; },
+  } as never);
+  const [model] = provider.getModels();
+  assert.equal(model?.name, "Claude Opus 5.6 (last verified snapshot)");
+  assert.equal(model?.promptCache, undefined);
 });
